@@ -1,0 +1,53 @@
+{
+  "name": "@sleeperhq/react-native-window-layout",
+  "version": "0.3.2",
+  "description": "One snapshot of the window's layout (size, safe area, orientation, display, hinge, bar edge) from native, applied in one render, with layout changes hidden until the new layout is mounted.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/blitzstudios/react-native-window-layout.git"
+  },
+  "homepage": "https://github.com/blitzstudios/react-native-window-layout#readme",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "react-native": "./src/index.ts",
+  "files": [
+    "src",
+    "ios",
+    "android",
+    "*.podspec",
+    "react-native.config.js",
+    "!ios/build",
+    "!android/build",
+    "!android/.gradle"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "codegenConfig": {
+    "name": "RNWindowLayoutSpec",
+    "type": "modules",
+    "jsSrcsDir": "src/specs",
+    "android": {
+      "javaPackageName": "com.sleeperhq.windowlayout"
+    },
+    "ios": {
+      "modulesProvider": {
+        "WindowLayout": "WindowLayoutModule"
+      }
+    }
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-native": ">=0.79",
+    "react-native-safe-area-context": ">=4"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "react": "19.2.3",
+    "react-native": "0.85.2",
+    "react-native-safe-area-context": "5.6.2",
+    "typescript": "5.8.3"
+  },
+  "packageManager": "yarn@4.14.1"
+}
