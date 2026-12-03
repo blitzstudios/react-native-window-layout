@@ -78,8 +78,8 @@ static const NSInteger kMarkerSearchDepth = 10;
   BOOL isDisplayMove = WindowLayout.isFoldable && !isRotation && !CGSizeEqualToSize(size, currentSize);
   if (isDisplayMove) {
     [self coverShowing:nil];
-  } else if (isRotation && WindowLayout.isUnfolded) {
-    // Turning the inner display changes the layout's structure, not just its size.
+  } else if (isRotation && (WindowLayout.isUnfolded || UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad)) {
+    // Turning a tablet or an unfolded foldable changes the layout's structure, not just its size.
     [self coverShowing:[_contentView snapshotViewAfterScreenUpdates:NO]];
   }
 

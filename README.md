@@ -11,9 +11,13 @@ Here native reads all of it at once, when a change has finished, and JS lays out
 
 On iOS a rotation is reported as it starts, as the layout the window was last seen with at the size it's turning to
 (kept across launches), then corrected once it has finished if that turns out wrong; the safe area and bars only settle
-partway through the turn. A foldable moving display is reported once it has landed, under the cover. On Android a
-change is reported once the window has laid out for it: its size and insets from the window's metrics, and the hinge
-from Jetpack WindowManager.
+partway through the turn. A foldable moving display is reported once it has landed. On Android a change is reported
+once the window has laid out for it: its size and insets from the window's metrics, and the hinge from Jetpack
+WindowManager.
+
+Changes that restructure the layout are covered on both platforms until JS has mounted views for the new one: a
+foldable moving display under black, as the display waking would show, and a tablet or unfolded foldable turning under
+a snapshot of the window as it was, which then crossfades into the new layout. A phone turning isn't covered.
 
 The package is the only thing that sets React Native's `Dimensions` (window, screen, scale and font scale) and the root
 safe area: natively it replaces React Native's `DeviceInfo` module, which then sends no dimensions of its own, and JS

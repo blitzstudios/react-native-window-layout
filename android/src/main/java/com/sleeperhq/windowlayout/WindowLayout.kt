@@ -42,6 +42,9 @@ internal object WindowLayout {
     listeners.remove(listener)
   }
 
+  /** The hinge status of the layout last reported, or null until one is. */
+  fun currentHingeStatus(): String? = synchronized(lock) { reported?.hingeStatus }
+
   /** The layout last reported, as JS reads it, or null until one is. */
   fun currentLayout(): WritableMap? =
       synchronized(lock) { reported?.let { toMap(it, reportedId) } }

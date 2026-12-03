@@ -19,6 +19,8 @@ import androidx.window.layout.WindowLayoutInfo
 internal class WindowLayoutTracker(private val activity: Activity) {
   private val decorView: View = activity.window.decorView
   private val windowInfoTracker = WindowInfoTrackerCallbackAdapter(WindowInfoTracker.getOrCreate(activity))
+  private val cover = WindowLayoutCover(activity)
+  private var configuration = Configuration(activity.resources.configuration)
   private var foldingFeature: FoldingFeature? = null
   private var isReportScheduled = false
 
@@ -33,7 +35,10 @@ internal class WindowLayoutTracker(private val activity: Activity) {
 
   private val onConfiguration =
       object : ComponentCallbacks {
-        override fun onConfigurationChanged(newConfig: Configuration) = reportSoon()
+        override fun onConfigurationChanged(newConfig: Configuration) {
+          coverIfLayoutChanges(newConfig)
+          reportSoon()
+        }
 
         @Deprecated("Deprecated in Java") override fun onLowMemory() = Unit
       }
@@ -49,6 +54,30 @@ internal class WindowLayoutTracker(private val activity: Activity) {
     decorView.removeOnLayoutChangeListener(onLayoutChange)
     windowInfoTracker.removeWindowLayoutInfoListener(onWindowLayoutInfo)
     activity.unregisterComponentCallbacks(onConfiguration)
+    cover.remove()
+  }
+
+  /** After each native mount: the cover comes off once the layout it waits for is mounted. */
+  fun didMountViews() = cover.uncoverIfMounted()
+
+  /**
+   * Arrives before the window lays out at its new size, so the window still shows the layout it's leaving. A foldable
+   * moving display changes its smallest width; turning a tablet or an unfolded foldable changes the layout's
+   * structure, as a phone's doesn't.
+   */
+  private fun coverIfLayoutChanges(newConfig: Configuration) {
+    val previous = configuration
+    configuration = Configuration(newConfig)
+    val isDisplayMove =
+        newConfig.smallestScreenWidthDp != previous.smallestScreenWidthDp &&
+            WindowLayout.currentHingeStatus().let { it != null && it != "none" }
+    val isRotation =
+        newConfig.orientation != previous.orientation && newConfig.smallestScreenWidthDp == previous.smallestScreenWidthDp
+    if (isDisplayMove) {
+      cover.show(withSnapshot = false)
+    } else if (isRotation && newConfig.smallestScreenWidthDp >= TABLET_SMALLEST_WIDTH_DP) {
+      cover.show(withSnapshot = true)
+    }
   }
 
   private fun reportSoon() {
@@ -56,7 +85,11 @@ internal class WindowLayoutTracker(private val activity: Activity) {
     isReportScheduled = true
     decorView.post {
       isReportScheduled = false
-      if (!activity.isFinishing) WindowLayout.report(WindowLayout.read(activity, foldingFeature))
+      if (!activity.isFinishing) cover.didReportLayout(WindowLayout.report(WindowLayout.read(activity, foldingFeature)))
     }
+  }
+
+  companion object {
+    private const val TABLET_SMALLEST_WIDTH_DP = 600
   }
 }
