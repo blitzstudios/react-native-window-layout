@@ -134,8 +134,9 @@ static CGSize sizeFromDictionary(NSDictionary *size)
   return CGSizeMake([size[@"width"] doubleValue], [size[@"height"] doubleValue]);
 }
 
-/// Adds the screen, scale and font scale. For a turn it transposes the screen of the layout being turned from, because
-/// the screen's bounds may or may not have turned yet when the turn starts.
+/// Adds the screen, scale, font scale and whether the device folds, which the hinge's first update can change after
+/// launch. For a turn it transposes the screen of the layout being turned from, because the screen's bounds may or may
+/// not have turned yet when the turn starts.
 + (NSDictionary *)layout:(NSDictionary *)layout withDisplayMetricsOfWindow:(UIWindow *)window atSize:(CGSize)size
 {
   UIScreen *screen = window.windowScene.screen ?: UIScreen.mainScreen;
@@ -156,6 +157,7 @@ static CGSize sizeFromDictionary(NSDictionary *size)
   withMetrics[@"screenSize"] = @{@"width" : @(screenSize.width), @"height" : @(screenSize.height)};
   withMetrics[@"scale"] = @(screen.scale);
   withMetrics[@"fontScale"] = @(fontScale > 0 ? fontScale : 1);
+  withMetrics[@"isFoldable"] = @(self.isFoldable);
   return withMetrics;
 }
 
