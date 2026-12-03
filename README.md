@@ -131,12 +131,6 @@ subscribeToWindowLayout(() => {});
 
 `Dimensions` is kept in step with the layout, so code that still reads it sees the same window.
 
-## Developing alongside an app
-
-Link a checkout with `portal:` (`"@sleeperhq/react-native-window-layout": "portal:../react-native-window-layout"`).
-The checkout's own install is only for its typecheck; the app has to resolve `react`, `react-native` and
-`react-native-safe-area-context` from its own `node_modules` (Metro's `blockList`, Jest's `moduleNameMapper`).
-
 ## Releasing
 
 Bump the version and run `npx gitpkg publish`, which pushes the tag `react-native-window-layout-v<version>-gitpkg`.
