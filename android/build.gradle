@@ -1,0 +1,44 @@
+buildscript {
+  ext.windowLayoutExt = { name, fallback -> rootProject.ext.has(name) ? rootProject.ext.get(name) : fallback }
+  repositories {
+    google()
+    mavenCentral()
+  }
+  dependencies {
+    classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:${windowLayoutExt('kotlinVersion', '2.1.20')}"
+  }
+}
+
+apply plugin: "com.android.library"
+apply plugin: "kotlin-android"
+apply plugin: "com.facebook.react"
+
+android {
+  namespace "com.sleeperhq.windowlayout"
+  compileSdkVersion windowLayoutExt("compileSdkVersion", 36)
+
+  defaultConfig {
+    minSdkVersion windowLayoutExt("minSdkVersion", 24)
+    targetSdkVersion windowLayoutExt("targetSdkVersion", 36)
+  }
+
+  sourceSets.main.java.srcDirs += ["${project.buildDir}/generated/source/codegen/java"]
+}
+
+repositories {
+  google()
+  mavenCentral()
+}
+
+dependencies {
+  implementation "com.facebook.react:react-android"
+  implementation "androidx.core:core-ktx:1.13.1"
+  implementation "androidx.window:window:1.3.0"
+  implementation "androidx.window:window-java:1.3.0"
+}
+
+react {
+  jsRootDir = file("../src/")
+  libraryName = "RNWindowLayoutSpec"
+  codegenJavaPackageName = "com.sleeperhq.windowlayout"
+}

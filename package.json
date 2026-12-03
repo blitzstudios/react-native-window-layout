@@ -14,8 +14,12 @@
   "files": [
     "src",
     "ios",
+    "android",
     "*.podspec",
-    "!ios/build"
+    "react-native.config.js",
+    "!ios/build",
+    "!android/build",
+    "!android/.gradle"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit"

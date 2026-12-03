@@ -1,0 +1,99 @@
+diff --git a/ReactAndroid/src/main/java/com/facebook/react/ReactRootView.java b/ReactAndroid/src/main/java/com/facebook/react/ReactRootView.java
+index 7379f69f0e9e7f93bfcd9e2046c4201078972228..e7efb8b2b7273659028e114b834e57b88ae7b2b7 100644
+--- a/ReactAndroid/src/main/java/com/facebook/react/ReactRootView.java
++++ b/ReactAndroid/src/main/java/com/facebook/react/ReactRootView.java
+@@ -47,6 +47,7 @@ import com.facebook.react.bridge.ReactMarker;
+ import com.facebook.react.bridge.ReactMarkerConstants;
+ import com.facebook.react.bridge.ReactNoCrashSoftException;
+ import com.facebook.react.bridge.ReactSoftExceptionLogger;
++import com.facebook.react.bridge.NativeModule;
+ import com.facebook.react.bridge.UIManager;
+ import com.facebook.react.bridge.UiThreadUtil;
+ import com.facebook.react.bridge.WritableMap;
+@@ -1111,10 +1112,11 @@ public class ReactRootView extends FrameLayout implements RootView, ReactRoot {
+       if (reactContext == null) {
+         return;
+       }
+-      DeviceInfoModule deviceInfo = reactContext.getNativeModule(DeviceInfoModule.class);
++      // An app can replace DeviceInfo with a module of its own, which then keeps Dimensions itself.
++      NativeModule deviceInfo = reactContext.getNativeModule(DeviceInfoModule.NAME);
+ 
+-      if (deviceInfo != null) {
+-        deviceInfo.emitUpdateDimensionsEvent();
++      if (deviceInfo instanceof DeviceInfoModule) {
++        ((DeviceInfoModule) deviceInfo).emitUpdateDimensionsEvent();
+       }
+     }
+ 
+diff --git a/ReactAndroid/src/main/java/com/facebook/react/ReactPackageTurboModuleManagerDelegate.kt b/ReactAndroid/src/main/java/com/facebook/react/ReactPackageTurboModuleManagerDelegate.kt
+index 749c942f7c45d25828022261a210f0a33f50b2ca..4d9c297b00b2c5d2e28fb7609927fa0951c5f21c 100644
+--- a/ReactAndroid/src/main/java/com/facebook/react/ReactPackageTurboModuleManagerDelegate.kt
++++ b/ReactAndroid/src/main/java/com/facebook/react/ReactPackageTurboModuleManagerDelegate.kt
+@@ -105,21 +105,33 @@ public abstract class ReactPackageTurboModuleManagerDelegate : TurboModuleManage
+     }
+   }
+ 
+-  override fun getModule(moduleName: String): TurboModule? {
+-    var resolvedModule: NativeModule? = null
+-
+-    for (moduleProvider in moduleProviders) {
+-      val moduleInfo: ReactModuleInfo? = packageModuleInfos[moduleProvider]?.get(moduleName)
+-      if (
+-          moduleInfo?.isTurboModule == true &&
+-              (resolvedModule == null || moduleInfo.canOverrideExistingModule)
+-      ) {
+-        val module = moduleProvider.getModule(moduleName)
+-        if (module != null) {
+-          resolvedModule = module
++  /**
++   * The module the last package that can override it provides, or failing that the first package's. Asks only until one
++   * provides it: a module that's overridden is never created, since creating one can register it for events it then
++   * handles alongside the module that replaced it.
++   */
++  private fun resolveModule(moduleName: String, isTurboModule: Boolean): NativeModule? {
++    val candidates =
++        moduleProviders.filter {
++          packageModuleInfos[it]?.get(moduleName)?.isTurboModule == isTurboModule
+         }
++    for (moduleProvider in candidates.asReversed()) {
++      if (packageModuleInfos[moduleProvider]?.get(moduleName)?.canOverrideExistingModule == true) {
++        moduleProvider.getModule(moduleName)?.let {
++          return it
++        }
++      }
++    }
++    for (moduleProvider in candidates) {
++      moduleProvider.getModule(moduleName)?.let {
++        return it
+       }
+     }
++    return null
++  }
++
++  override fun getModule(moduleName: String): TurboModule? {
++    val resolvedModule = resolveModule(moduleName, isTurboModule = true)
+ 
+     // Skip TurboModule-incompatible modules
+     val isLegacyModule = resolvedModule !is TurboModule
+@@ -155,20 +167,7 @@ public abstract class ReactPackageTurboModuleManagerDelegate : TurboModuleManage
+       return null
+     }
+ 
+-    var resolvedModule: NativeModule? = null
+-
+-    for (moduleProvider in moduleProviders) {
+-      val moduleInfo: ReactModuleInfo? = packageModuleInfos[moduleProvider]?.get(moduleName)
+-      if (
+-          moduleInfo?.isTurboModule == false &&
+-              (resolvedModule == null || moduleInfo.canOverrideExistingModule)
+-      ) {
+-        val module = moduleProvider.getModule(moduleName)
+-        if (module != null) {
+-          resolvedModule = module
+-        }
+-      }
+-    }
++    val resolvedModule = resolveModule(moduleName, isTurboModule = false)
+ 
+     // Skip TurboModule-compatible modules
+     val isLegacyModule = resolvedModule !is TurboModule
