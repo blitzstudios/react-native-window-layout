@@ -21,7 +21,9 @@ internal class WindowLayoutModule(reactContext: ReactApplicationContext) :
   private var trackedActivity: Activity? = null
   private var mountListenerUIManager: UIManager? = null
 
-  private val onLayout: (WritableMap) -> Unit = { layout -> emitOnLayoutDidChange(layout) }
+  // Started before JS, the module can report a layout before JS has connected its events; JS reads the latest with
+  // getLayout() as it starts.
+  private val onLayout: (WritableMap) -> Unit = { layout -> if (mEventEmitterCallback != null) emitOnLayoutDidChange(layout) }
 
   /** Called on the UI thread after each native mount. */
   private val mountListener =

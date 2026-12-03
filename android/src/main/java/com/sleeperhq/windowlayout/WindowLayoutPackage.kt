@@ -17,12 +17,14 @@ class WindowLayoutPackage : BaseReactPackage() {
 
   override fun getReactModuleInfoProvider(): ReactModuleInfoProvider = ReactModuleInfoProvider {
     mapOf(
+        // Started with React Native rather than when JS first asks, so the window has reported a layout by the time
+        // JS reads it at startup.
         WindowLayoutModule.NAME to
             ReactModuleInfo(
                 WindowLayoutModule.NAME,
                 WindowLayoutModule::class.java.name,
                 false, // canOverrideExistingModule
-                false, // needsEagerInit
+                true, // needsEagerInit
                 false, // isCxxModule
                 true, // isTurboModule
             ),

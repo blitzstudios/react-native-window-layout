@@ -11,7 +11,7 @@ export function useWindowLayout() {
  * Part of the layout, re-rendering only when that part changes. `selector` has to return the same value for the same
  * layout: a primitive, or an object the layout holds, such as its `window` or `insets`.
  */
-export function useWindowLayoutSelector<T>(selector: (layout: WindowLayout | null) => T) {
+export function useWindowLayoutSelector<T>(selector: (layout: WindowLayout) => T) {
   const getSnapshot = () => selector(getWindowLayout());
   return useSyncExternalStore(subscribeToWindowLayout, getSnapshot, getSnapshot);
 }

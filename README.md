@@ -122,12 +122,15 @@ once it's mounted, which is when everything rendered for that layout is too.
 ## Reading the layout
 
 ```ts
-const layout = useWindowLayout(); // WindowLayout | null
-const isUnfolded = useWindowLayoutSelector((layout) => layout?.isUnfolded ?? false);
+const layout = useWindowLayout();
+const isUnfolded = useWindowLayoutSelector((layout) => layout.isUnfolded);
 
 getWindowLayout(); // outside React
 subscribeToWindowLayout(() => {});
 ```
+
+There's always a layout. Until native reports its first, and where there's no native module, as in tests, it's the
+launch layout: React Native's window and the safe area the app launched with, without a hinge or bars, with id 0.
 
 `Dimensions` is kept in step with the layout, so code that still reads it sees the same window.
 

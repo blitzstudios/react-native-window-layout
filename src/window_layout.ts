@@ -1,4 +1,5 @@
 import { AppState, Dimensions } from 'react-native';
+import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import NativeWindowLayout, { type NativeLayout } from './specs/NativeWindowLayout';
 
@@ -28,15 +29,34 @@ export type WindowLayout = {
   fontScale: number;
 };
 
-let currentLayout: WindowLayout | null = null;
+/**
+ * Until native has reported a layout, and where there's no native module, as in tests: React Native's window and the
+ * safe area at launch, without a hinge or bars. Its id is 0, so nothing waits for it to be mounted.
+ */
+function launchLayout(): WindowLayout {
+  const window = Dimensions.get('window');
+  const screen = Dimensions.get('screen');
+  const insets = initialWindowMetrics?.insets;
+  return {
+    id: 0,
+    hingeStatus: 'none',
+    isFoldable: false,
+    isUnfolded: false,
+    window: { width: window.width, height: window.height },
+    verticalBarEdge: null,
+    insets: { top: insets?.top ?? 0, right: insets?.right ?? 0, bottom: insets?.bottom ?? 0, left: insets?.left ?? 0 },
+    screen: { width: screen.width, height: screen.height },
+    scale: window.scale,
+    fontScale: window.fontScale,
+  };
+}
+
+let currentLayout: WindowLayout = launchLayout();
 /** The id of the layout last applied, including one that changes nothing and so doesn't replace `currentLayout`. */
 let appliedLayoutId = 0;
 const listeners = new Set<() => void>();
 
-/**
- * The layout last applied. Null until native has reported one, and on Android, which doesn't yet; once set it's never
- * null again.
- */
+/** The layout last applied, or the launch layout until native has reported one. */
 export function getWindowLayout() {
   return currentLayout;
 }
@@ -72,6 +92,7 @@ function toWindowLayout(layout: NativeLayout): WindowLayout {
 
 function isSameLayout(a: WindowLayout, b: WindowLayout) {
   return (
+    a.isFoldable === b.isFoldable &&
     a.isUnfolded === b.isUnfolded &&
     a.window.width === b.window.width &&
     a.window.height === b.window.height &&
@@ -118,7 +139,7 @@ function applyLayout(layout: WindowLayout) {
 
   appliedLayoutId = layout.id;
   // Nothing to lay out again, but native may be waiting to see it mounted.
-  if (!currentLayout || !isSameLayout(currentLayout, layout)) {
+  if (!isSameLayout(currentLayout, layout)) {
     setDimensions(layout);
     currentLayout = layout;
   }
