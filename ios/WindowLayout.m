@@ -1,5 +1,7 @@
 #import "WindowLayout.h"
 
+#import <React/RCTUtils.h>
+
 NSNotificationName const WindowLayoutHingeDidChangeNotification = @"WindowLayoutHingeDidChangeNotification";
 NSNotificationName const WindowLayoutDidChangeNotification = @"WindowLayoutDidChangeNotification";
 NSNotificationName const WindowLayoutDidMountComponentsNotification = @"WindowLayoutDidMountComponentsNotification";
@@ -127,6 +129,37 @@ static NSInteger reportedLayoutId = 0;
   };
 }
 
+static CGSize sizeFromDictionary(NSDictionary *size)
+{
+  return CGSizeMake([size[@"width"] doubleValue], [size[@"height"] doubleValue]);
+}
+
+/// What React Native's Dimensions hold beyond the layout: the screen and the scale and font scale it renders at, read
+/// as the layout is reported rather than remembered with it. Turning, the screen turns with the window, but whether its
+/// bounds have turned yet when the turn starts varies, so the screen of the layout being turned from is turned instead.
++ (NSDictionary *)layout:(NSDictionary *)layout withDisplayMetricsOfWindow:(UIWindow *)window atSize:(CGSize)size
+{
+  UIScreen *screen = window.windowScene.screen ?: UIScreen.mainScreen;
+  CGSize screenSize = screen.bounds.size;
+  CGSize windowSize = window.bounds.size;
+  if (!CGSizeEqualToSize(size, windowSize) && CGSizeEqualToSize(size, CGSizeMake(windowSize.height, windowSize.width))) {
+    NSDictionary *turningFrom;
+    @synchronized(self) {
+      turningFrom = reportedLayout;
+    }
+    if (turningFrom && CGSizeEqualToSize(sizeFromDictionary(turningFrom[@"windowSize"]), windowSize)) {
+      CGSize turningFromScreen = sizeFromDictionary(turningFrom[@"screenSize"]);
+      screenSize = CGSizeMake(turningFromScreen.height, turningFromScreen.width);
+    }
+  }
+  CGFloat fontScale = RCTFontSizeMultiplier();
+  NSMutableDictionary *withMetrics = [layout mutableCopy];
+  withMetrics[@"screenSize"] = @{@"width" : @(screenSize.width), @"height" : @(screenSize.height)};
+  withMetrics[@"scale"] = @(screen.scale);
+  withMetrics[@"fontScale"] = @(fontScale > 0 ? fontScale : 1);
+  return withMetrics;
+}
+
 #pragma mark - Observed layouts
 
 static NSString *const kObservedLayoutsDefaultsKey = @"RNWindowLayoutObservedLayouts";
@@ -184,7 +217,7 @@ static NSMutableDictionary<NSString *, NSDictionary *> *observedLayouts = nil;
                                        insets:view.safeAreaInsets
                               verticalBarEdge:[self nameForVerticalBarEdgeInTraits:view.traitCollection]];
   [self observeLayout:layout atSize:size];
-  return [self reportLayout:layout];
+  return [self reportLayout:[self layout:layout withDisplayMetricsOfWindow:window atSize:size]];
 }
 
 + (NSInteger)reportExpectedLayoutOfWindow:(UIWindow *)window atSize:(CGSize)size
@@ -196,7 +229,7 @@ static NSMutableDictionary<NSString *, NSDictionary *> *observedLayouts = nil;
                            insets:view.safeAreaInsets
                   verticalBarEdge:[self nameForVerticalBarEdgeInTraits:view.traitCollection]];
   }
-  return [self reportLayout:layout];
+  return [self reportLayout:[self layout:layout withDisplayMetricsOfWindow:window atSize:size]];
 }
 
 + (NSInteger)reportLayout:(NSDictionary *)layout
@@ -211,6 +244,30 @@ static NSMutableDictionary<NSString *, NSDictionary *> *observedLayouts = nil;
   }
   [[NSNotificationCenter defaultCenter] postNotificationName:WindowLayoutDidChangeNotification object:nil userInfo:self.currentLayout];
   return layoutId;
+}
+
++ (nullable NSDictionary *)reactNativeDimensions
+{
+  NSDictionary *layout;
+  @synchronized(self) {
+    layout = reportedLayout;
+  }
+  if (!layout) {
+    return nil;
+  }
+  NSDictionary *window = @{
+    @"width" : layout[@"windowSize"][@"width"],
+    @"height" : layout[@"windowSize"][@"height"],
+    @"scale" : layout[@"scale"],
+    @"fontScale" : layout[@"fontScale"],
+  };
+  NSDictionary *screen = @{
+    @"width" : layout[@"screenSize"][@"width"],
+    @"height" : layout[@"screenSize"][@"height"],
+    @"scale" : layout[@"scale"],
+    @"fontScale" : layout[@"fontScale"],
+  };
+  return @{@"window" : window, @"screen" : screen};
 }
 
 + (void)reactDidMountComponents

@@ -45,6 +45,10 @@ extern NSString *const WindowLayoutMarkerTestIDPrefix;
 /// it once the window has landed, if it has to. Returns the layout's id.
 + (NSInteger)reportExpectedLayoutOfWindow:(UIWindow *)window atSize:(CGSize)size;
 
+/// The last layout reported, as React Native's Dimensions hold it (`window` and `screen`, each with its width, height,
+/// scale and font scale), or nil until one is. See `WindowLayoutDeviceInfo`.
+@property (class, nonatomic, readonly, nullable) NSDictionary *reactNativeDimensions;
+
 /// Called by `WindowLayoutModule` as React Native mounts views; posts `WindowLayoutDidMountComponentsNotification`.
 + (void)reactDidMountComponents;
 

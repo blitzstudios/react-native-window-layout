@@ -42,6 +42,8 @@ static const NSInteger kMarkerSearchDepth = 10;
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     [center addObserver:self selector:@selector(hingeDidChange:) name:WindowLayoutHingeDidChangeNotification object:nil];
     [center addObserver:self selector:@selector(didMountComponents) name:WindowLayoutDidMountComponentsNotification object:nil];
+    // The font scale React Native renders at comes with the layout, so a change to the text size is reported as one.
+    [center addObserver:self selector:@selector(reportLayoutSoon) name:UIContentSizeCategoryDidChangeNotification object:nil];
 #if defined(__IPHONE_27_1) && __IPHONE_OS_VERSION_MAX_ALLOWED >= __IPHONE_27_1
     if (@available(iOS 27.1, *)) {
       __weak WindowLayoutController *weakSelf = self;

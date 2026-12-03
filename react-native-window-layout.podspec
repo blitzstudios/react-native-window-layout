@@ -16,7 +16,7 @@ Pod::Spec.new do |s|
 
   s.source_files = "ios/**/*.{h,m,mm}"
   # The TurboModule's header pulls in C++; the app's Swift only ever sees these.
-  s.public_header_files = "ios/WindowLayout.h", "ios/WindowLayoutController.h"
+  s.public_header_files = "ios/WindowLayout.h", "ios/WindowLayoutController.h", "ios/WindowLayoutDeviceInfo.h"
 
   install_modules_dependencies(s)
 end

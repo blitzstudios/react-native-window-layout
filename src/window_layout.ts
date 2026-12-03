@@ -22,6 +22,10 @@ export type WindowLayout = {
   /** The side of the window where the system places its bars, or null while they run along the top and bottom. */
   verticalBarEdge: VerticalBarEdge | null;
   insets: WindowInsets;
+  /** The screen the window is on, in the window's orientation. */
+  screen: WindowSize;
+  scale: number;
+  fontScale: number;
 };
 
 let currentLayout: WindowLayout | null = null;
@@ -60,6 +64,9 @@ function toWindowLayout(layout: NativeLayout): WindowLayout {
     window: layout.windowSize,
     verticalBarEdge: layout.verticalBarEdge as VerticalBarEdge | null,
     insets: layout.safeAreaInsets,
+    screen: layout.screenSize,
+    scale: layout.scale,
+    fontScale: layout.fontScale,
   };
 }
 
@@ -72,8 +79,27 @@ function isSameLayout(a: WindowLayout, b: WindowLayout) {
     a.insets.top === b.insets.top &&
     a.insets.right === b.insets.right &&
     a.insets.bottom === b.insets.bottom &&
-    a.insets.left === b.insets.left
+    a.insets.left === b.insets.left &&
+    a.screen.width === b.screen.width &&
+    a.screen.height === b.screen.height &&
+    a.scale === b.scale &&
+    a.fontScale === b.fontScale
   );
+}
+
+/**
+ * React Native's `Dimensions`, set from each layout applied: natively, `WindowLayoutDeviceInfo` sends none of its own,
+ * so they change in the same pass as everything laid out from the layout.
+ */
+function setDimensions(layout: WindowLayout) {
+  const window = { ...layout.window, scale: layout.scale, fontScale: layout.fontScale };
+  const screen = { ...layout.screen, scale: layout.scale, fontScale: layout.fontScale };
+  const current = Dimensions.get('window');
+  const currentScreen = Dimensions.get('screen');
+  const isCurrent = (a: typeof window, b: typeof window) =>
+    a.width === b.width && a.height === b.height && a.scale === b.scale && a.fontScale === b.fontScale;
+  if (isCurrent(window, current) && isCurrent(screen, currentScreen)) return;
+  Dimensions.set({ window, screen });
 }
 
 // In the background iOS resizes the app for its app switcher snapshots, to the other display's size on a foldable, and
@@ -93,11 +119,7 @@ function applyLayout(layout: WindowLayout) {
   appliedLayoutId = layout.id;
   // Nothing to lay out again, but native may be waiting to see it mounted.
   if (!currentLayout || !isSameLayout(currentLayout, layout)) {
-    // Code that reads `Dimensions` directly sees the same window as everything laid out from the snapshot.
-    const window = Dimensions.get('window');
-    if (window.width !== layout.window.width || window.height !== layout.window.height) {
-      Dimensions.set({ window: { ...window, ...layout.window }, screen: { ...Dimensions.get('screen'), ...layout.window } });
-    }
+    setDimensions(layout);
     currentLayout = layout;
   }
   listeners.forEach((listener) => listener());

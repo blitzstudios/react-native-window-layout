@@ -11,6 +11,12 @@ export type NativeLayout = {
   verticalBarEdge: string | null;
   windowSize: { width: number; height: number };
   safeAreaInsets: { top: number; right: number; bottom: number; left: number };
+  /** The screen the window is on, in the window's orientation. */
+  screenSize: { width: number; height: number };
+  /** Pixels per point. */
+  scale: number;
+  /** The text size multiplier the system's text size setting asks for. */
+  fontScale: number;
 };
 
 export interface Spec extends TurboModule {
