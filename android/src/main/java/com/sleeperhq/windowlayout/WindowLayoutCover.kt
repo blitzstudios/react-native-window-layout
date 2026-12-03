@@ -14,21 +14,20 @@ import android.widget.ImageView
 import com.facebook.react.R
 
 /**
- * Covers `activity`'s window while it changes in a way that changes the app's layout's structure, until JS has mounted
- * views for the new layout: black as a foldable moves display, as the display waking would show; turning, the window as
- * it was. Mirrors the iOS controller's cover.
+ * Covers `activity`'s window until JS has mounted views for a new layout. It's black while a foldable moves display, and
+ * shows the window as it was while a tablet or unfolded foldable turns.
  */
 internal class WindowLayoutCover(private val activity: Activity) {
   private val decorView = activity.window.decorView as ViewGroup
   private val handler = Handler(Looper.getMainLooper())
   private var cover: FrameLayout? = null
   private var snapshot: Bitmap? = null
-  /** The layout whose views have to be mounted before the cover comes off: the latest reported while it's up. */
+  /** The latest layout reported while the cover is up, which has to be mounted before it comes off. */
   private var coveredLayoutId = 0
   private var isUncovering = false
   private val fallback = Runnable { uncover() }
 
-  /** `withSnapshot` shows the window as it is now, at the size it is now, centered, so it turns with the window. */
+  /** `withSnapshot` shows the window as it is now, centered at its current size. */
   fun show(withSnapshot: Boolean) {
     remove()
     val cover =
@@ -37,7 +36,7 @@ internal class WindowLayoutCover(private val activity: Activity) {
           isClickable = true
           importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         }
-    // Copied before the cover draws: the window's surface still holds the frame it's leaving.
+    // Copied before the cover draws, while the surface still holds the frame being left.
     if (withSnapshot && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) copySnapshot(cover)
     decorView.addView(cover, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     this.cover = cover
@@ -71,8 +70,8 @@ internal class WindowLayoutCover(private val activity: Activity) {
   }
 
   /**
-   * The window's surface rather than its views drawn again, which software drawing can't do with the hardware bitmaps
-   * React Native's images use. Left black if the copy fails.
+   * Copies the window's surface. Drawing the views again in software fails on the hardware bitmaps React Native's images
+   * use. The cover stays black if the copy fails.
    */
   @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
   private fun copySnapshot(cover: FrameLayout) {
@@ -145,10 +144,10 @@ internal class WindowLayoutCover(private val activity: Activity) {
   }
 
   companion object {
-    /** How long the cover waits for JS to render before coming off regardless, as when JS is reloading. */
+    /** How long the cover waits for JS to mount the new layout, as when JS is reloading. */
     private const val TIMEOUT_MS = 2000L
     private const val FADE_DURATION_MS = 200L
-    /** The marker is mounted near the root, so a shallow search finds it without walking the whole tree. */
+    /** How deep the marker search goes. The marker is mounted near the root. */
     private const val MARKER_SEARCH_DEPTH = 16
     private const val MARKER_TEST_ID_PREFIX = "window-layout-"
   }

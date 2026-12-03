@@ -3,8 +3,7 @@
 #import <React/RCTSurfacePresenterStub.h>
 #import <RNWindowLayoutSpec/RNWindowLayoutSpec.h>
 
-/// `WindowLayout` to JS: each layout as it's reported, and the one last reported on request. It also tells
-/// `WindowLayout` as React Native mounts views, which it can only hear of as a TurboModule.
+/// Sends each layout reported to JS and tells `WindowLayout` when React Native mounts views.
 @interface WindowLayoutModule : NativeWindowLayoutSpecBase <NativeWindowLayoutSpec, RCTSurfacePresenterObserver>
 @end
 
@@ -14,7 +13,7 @@
 
 RCT_EXPORT_MODULE(WindowLayout)
 
-/// Set as JS binds the module; emitting before then throws, and there's nothing to hear it anyway.
+/// Set once JS binds the module. Emitting before then throws.
 - (void)setEventEmitterCallback:(EventEmitterCallbackWrapper *)eventEmitterCallbackWrapper
 {
   [super setEventEmitterCallback:eventEmitterCallbackWrapper];
@@ -43,7 +42,7 @@ RCT_EXPORT_MODULE(WindowLayout)
 
 #pragma mark - Mounting
 
-/// Set by React Native for each instance of the module: at launch and after every reload, each with a new presenter.
+/// Set for each instance of the module, at launch and after every reload.
 - (void)setSurfacePresenter:(id<RCTSurfacePresenterStub>)surfacePresenter
 {
   [_surfacePresenter removeObserver:self];

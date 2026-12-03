@@ -1,4 +1,4 @@
-import { AppState, Dimensions } from 'react-native';
+import { AppState, DeviceEventEmitter, Dimensions } from 'react-native';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import NativeWindowLayout, { type NativeLayout } from './specs/NativeWindowLayout';
@@ -9,18 +9,17 @@ export type WindowSize = { width: number; height: number };
 export type WindowInsets = { top: number; right: number; bottom: number; left: number };
 
 /**
- * The window as one snapshot: its size, its safe area, where the system puts its bars and, on a foldable, the hinge,
- * all read natively at the same moment once a change to any of them has finished. A layout built from these never
- * mixes a new window with an old fold or an old safe area, as one built from each as it arrives would.
+ * The window's size, safe area, bar edge and hinge, read natively at one moment once a change to any of them has
+ * finished.
  */
 export type WindowLayout = {
   id: number;
   hingeStatus: HingeStatus;
   isFoldable: boolean;
-  /** Open far enough to use a foldable's inner display. Always false on devices without a hinge. */
+  /** Open far enough to use the inner display. Always false without a hinge. */
   isUnfolded: boolean;
   window: WindowSize;
-  /** The side of the window where the system places its bars, or null while they run along the top and bottom. */
+  /** The edge the system's bars run down, or null while they run along the top and bottom. */
   verticalBarEdge: VerticalBarEdge | null;
   insets: WindowInsets;
   /** The screen the window is on, in the window's orientation. */
@@ -29,10 +28,11 @@ export type WindowLayout = {
   fontScale: number;
 };
 
-/**
- * Until native has reported a layout, and where there's no native module, as in tests: React Native's window and the
- * safe area at launch, without a hinge or bars. Its id is 0, so nothing waits for it to be mounted.
- */
+type ScaledSize = WindowSize & { scale: number; fontScale: number };
+
+const DIMENSIONS_EVENT = 'didUpdateDimensions';
+
+/** Used until native reports a layout, and without the native module. Id 0 is never waited on. */
 function launchLayout(): WindowLayout {
   const window = Dimensions.get('window');
   const screen = Dimensions.get('screen');
@@ -51,22 +51,24 @@ function launchLayout(): WindowLayout {
   };
 }
 
-let currentLayout: WindowLayout = launchLayout();
-/** The id of the layout last applied, including one that changes nothing and so doesn't replace `currentLayout`. */
+let currentLayout = launchLayout();
 let appliedLayoutId = 0;
+let backgroundLayout: WindowLayout | null = null;
+let isSendingDimensions = false;
 const listeners = new Set<() => void>();
+const warnings = new Set<string>();
 
-/** The layout last applied, or the launch layout until native has reported one. */
+/** The layout last applied, or the launch layout until native reports one. */
 export function getWindowLayout() {
   return currentLayout;
 }
 
-/** See `WindowLayoutMarker`. */
+/** The id of the layout last applied, including one identical to the current layout. */
 export function getAppliedLayoutId() {
   return appliedLayoutId;
 }
 
-/** Calls `listener` as a layout is applied, including one that changes nothing but its id. Returns an unsubscribe. */
+/** Calls `listener` each time a layout is applied. Returns an unsubscribe. */
 export function subscribeToWindowLayout(listener: () => void) {
   listeners.add(listener);
   return () => {
@@ -108,29 +110,63 @@ function isSameLayout(a: WindowLayout, b: WindowLayout) {
   );
 }
 
-/**
- * React Native's `Dimensions`, set from each layout applied: natively, `WindowLayoutDeviceInfo` sends none of its own,
- * so they change in the same pass as everything laid out from the layout.
- */
-function setDimensions(layout: WindowLayout) {
-  const window = { ...layout.window, scale: layout.scale, fontScale: layout.fontScale };
-  const screen = { ...layout.screen, scale: layout.scale, fontScale: layout.fontScale };
-  const current = Dimensions.get('window');
-  const currentScreen = Dimensions.get('screen');
-  const isCurrent = (a: typeof window, b: typeof window) =>
-    a.width === b.width && a.height === b.height && a.scale === b.scale && a.fontScale === b.fontScale;
-  if (isCurrent(window, current) && isCurrent(screen, currentScreen)) return;
-  Dimensions.set({ window, screen });
+function isSameSize(a: ScaledSize, b: ScaledSize) {
+  return a.width === b.width && a.height === b.height && a.scale === b.scale && a.fontScale === b.fontScale;
 }
 
-// In the background iOS resizes the app for its app switcher snapshots, to the other display's size on a foldable, and
-// usually puts it back before it returns. Laying out for those sizes shows as the app reflowing while it comes back.
-let backgroundLayout: WindowLayout | null = null;
+function warnOnce(key: string, message: string) {
+  if (warnings.has(key)) return;
+  warnings.add(key);
+  console.warn(`[react-native-window-layout] ${message}`);
+}
+
+/**
+ * Sends React Native's own dimensions event, which `Dimensions` and some libraries listen for, with the layout's
+ * window and screen.
+ */
+function sendDimensions(layout: WindowLayout) {
+  const window = { ...layout.window, scale: layout.scale, fontScale: layout.fontScale };
+  const screen = { ...layout.screen, scale: layout.scale, fontScale: layout.fontScale };
+  if (isSameSize(window, Dimensions.get('window')) && isSameSize(screen, Dimensions.get('screen'))) return;
+
+  isSendingDimensions = true;
+  try {
+    DeviceEventEmitter.emit(DIMENSIONS_EVENT, { window, screen });
+  } finally {
+    isSendingDimensions = false;
+  }
+  if (__DEV__ && !isSameSize(window, Dimensions.get('window'))) {
+    warnOnce('lost', `Dimensions ignored ${DIMENSIONS_EVENT}. React Native has changed how Dimensions updates.`);
+  }
+}
+
+/**
+ * Drops the dimensions events React Native sends from its own measurements, which arrive on their own schedule.
+ * Native events reach JS as calls to the device event emitter's `emit`.
+ */
+function dropReactNativeDimensions() {
+  const emit = DeviceEventEmitter.emit;
+  DeviceEventEmitter.emit = function (this: typeof DeviceEventEmitter, eventType: string, ...args: unknown[]) {
+    if (eventType === DIMENSIONS_EVENT && !isSendingDimensions) return;
+    return emit.call(this, eventType, ...args);
+  } as typeof emit;
+
+  if (__DEV__) {
+    if (DeviceEventEmitter.listenerCount(DIMENSIONS_EVENT) === 0) {
+      warnOnce('unheard', `Dimensions doesn't listen for ${DIMENSIONS_EVENT}. React Native has changed how Dimensions updates.`);
+    }
+    Dimensions.addEventListener('change', () => {
+      if (isSendingDimensions) return;
+      warnOnce('leaked', `Dimensions changed outside a window layout. React Native has changed how it sends ${DIMENSIONS_EVENT}.`);
+    });
+  }
+}
 
 function applyLayout(layout: WindowLayout) {
-  // The startup read can answer after an event with a newer layout.
+  // The startup read can return after an event with a newer layout.
   if (layout.id <= appliedLayoutId) return;
 
+  // iOS resizes a backgrounded app for its app switcher snapshots and usually puts it back before it returns.
   if (AppState.currentState === 'background') {
     backgroundLayout = layout;
     return;
@@ -138,17 +174,16 @@ function applyLayout(layout: WindowLayout) {
   backgroundLayout = null;
 
   appliedLayoutId = layout.id;
-  // Nothing to lay out again, but native may be waiting to see it mounted.
   if (!isSameLayout(currentLayout, layout)) {
-    setDimensions(layout);
+    sendDimensions(layout);
     currentLayout = layout;
   }
   listeners.forEach((listener) => listener());
 }
 
 if (NativeWindowLayout) {
+  dropReactNativeDimensions();
   NativeWindowLayout.onLayoutDidChange((layout) => applyLayout(toWindowLayout(layout)));
-  // Read synchronously so code that runs at startup already knows the layout.
   const layout = NativeWindowLayout.getLayout();
   if (layout) applyLayout(toWindowLayout(layout));
 

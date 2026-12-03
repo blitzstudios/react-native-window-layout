@@ -8,7 +8,7 @@ NSNotificationName const WindowLayoutDidMountComponentsNotification = @"WindowLa
 NSString *const WindowLayoutMarkerTestIDPrefix = @"window-layout-";
 
 static NSString *currentHingeStatus = @"none";
-/// The last layout reported, without its id or the hinge status.
+/// The last layout reported, without its id or hinge status.
 static NSDictionary *reportedLayout = nil;
 static NSInteger reportedLayoutId = 0;
 
@@ -51,7 +51,7 @@ static NSInteger reportedLayoutId = 0;
   if (@available(iOS 27.1, *)) {
     __weak UIWindow *weakWindow = window;
     UIHingeInteraction *interaction = [[UIHingeInteraction alloc] initWithUpdateHandler:^(UIHingeInteraction *hingeInteraction, UIHingeInteractionUpdate *update) {
-      // Updates stream in as the hinge moves; only a change of status matters here.
+      // Updates stream in as the hinge moves.
       NSString *hingeStatus = [self nameForHinge:update.hinge];
       if ([hingeStatus isEqualToString:self.hingeStatus]) {
         return;
@@ -65,7 +65,7 @@ static NSInteger reportedLayoutId = 0;
       if (didFold) {
         UIViewController *rootViewController = weakWindow.rootViewController;
         [rootViewController setNeedsUpdateOfSupportedInterfaceOrientations];
-        // Without a geometry request the window keeps its current orientation until the device next rotates.
+        // Without a geometry request the window keeps its orientation until the device next rotates.
         UIWindowSceneGeometryPreferencesIOS *preferences = [[UIWindowSceneGeometryPreferencesIOS alloc]
             initWithInterfaceOrientations:rootViewController.supportedInterfaceOrientations];
         [weakWindow.windowScene requestGeometryUpdateWithPreferences:preferences errorHandler:nil];
@@ -99,7 +99,7 @@ static NSInteger reportedLayoutId = 0;
 }
 #endif
 
-/// JS lays out in physical left and right, so the leading and trailing edges are resolved against the layout direction here.
+/// The physical edge, resolved against the layout direction.
 + (nullable NSString *)nameForVerticalBarEdgeInTraits:(UITraitCollection *)traits
 {
 #if defined(__IPHONE_27_1) && __IPHONE_OS_VERSION_MAX_ALLOWED >= __IPHONE_27_1
@@ -118,7 +118,7 @@ static NSInteger reportedLayoutId = 0;
   return nil;
 }
 
-/// Whether it's unfolded rather than the hinge status: how far it's open doesn't change the layout.
+/// Holds whether the device is unfolded rather than its hinge status, which doesn't change the layout.
 + (NSDictionary *)layoutWithSize:(CGSize)size insets:(UIEdgeInsets)insets verticalBarEdge:(nullable NSString *)verticalBarEdge
 {
   return @{
@@ -134,9 +134,8 @@ static CGSize sizeFromDictionary(NSDictionary *size)
   return CGSizeMake([size[@"width"] doubleValue], [size[@"height"] doubleValue]);
 }
 
-/// What React Native's Dimensions hold beyond the layout: the screen and the scale and font scale it renders at, read
-/// as the layout is reported rather than remembered with it. Turning, the screen turns with the window, but whether its
-/// bounds have turned yet when the turn starts varies, so the screen of the layout being turned from is turned instead.
+/// Adds the screen, scale and font scale. For a turn it transposes the screen of the layout being turned from, because
+/// the screen's bounds may or may not have turned yet when the turn starts.
 + (NSDictionary *)layout:(NSDictionary *)layout withDisplayMetricsOfWindow:(UIWindow *)window atSize:(CGSize)size
 {
   UIScreen *screen = window.windowScene.screen ?: UIScreen.mainScreen;
@@ -165,8 +164,7 @@ static CGSize sizeFromDictionary(NSDictionary *size)
 static NSString *const kObservedLayoutsDefaultsKey = @"RNWindowLayoutObservedLayouts";
 static NSMutableDictionary<NSString *, NSDictionary *> *observedLayouts = nil;
 
-/// A device lays a window of a given size out the same way each time, so the layout it was last seen with is the one a
-/// rotation to that size will land in. Kept across launches, so even the first rotation after one is expected.
+/// The layout last seen at each window size, which a rotation to that size lands in. Kept across launches.
 + (NSMutableDictionary<NSString *, NSDictionary *> *)observedLayouts
 {
   if (!observedLayouts) {
@@ -183,7 +181,7 @@ static NSMutableDictionary<NSString *, NSDictionary *> *observedLayouts = nil;
 
 + (void)observeLayout:(NSDictionary *)layout atSize:(CGSize)size
 {
-  // Stored without the null bar edge, which property lists can't hold.
+  // Property lists can't hold the null bar edge.
   NSMutableDictionary *storable = [layout mutableCopy];
   if (storable[@"verticalBarEdge"] == [NSNull null]) {
     [storable removeObjectForKey:@"verticalBarEdge"];
@@ -244,30 +242,6 @@ static NSMutableDictionary<NSString *, NSDictionary *> *observedLayouts = nil;
   }
   [[NSNotificationCenter defaultCenter] postNotificationName:WindowLayoutDidChangeNotification object:nil userInfo:self.currentLayout];
   return layoutId;
-}
-
-+ (nullable NSDictionary *)reactNativeDimensions
-{
-  NSDictionary *layout;
-  @synchronized(self) {
-    layout = reportedLayout;
-  }
-  if (!layout) {
-    return nil;
-  }
-  NSDictionary *window = @{
-    @"width" : layout[@"windowSize"][@"width"],
-    @"height" : layout[@"windowSize"][@"height"],
-    @"scale" : layout[@"scale"],
-    @"fontScale" : layout[@"fontScale"],
-  };
-  NSDictionary *screen = @{
-    @"width" : layout[@"screenSize"][@"width"],
-    @"height" : layout[@"screenSize"][@"height"],
-    @"scale" : layout[@"scale"],
-    @"fontScale" : layout[@"fontScale"],
-  };
-  return @{@"window" : window, @"screen" : screen};
 }
 
 + (void)reactDidMountComponents

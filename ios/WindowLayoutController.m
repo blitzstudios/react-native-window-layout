@@ -2,12 +2,12 @@
 
 #import "WindowLayout.h"
 
-/// How long a fold waits for the window to move display before it's reported on its own.
+/// How long a fold waits for the window to move display before it's reported alone.
 static const NSTimeInterval kFoldReportTimeout = 0.5;
-/// How long the cover waits for JS to render before coming off regardless, as when JS is reloading.
+/// How long the cover waits for JS to mount the new layout, as when JS is reloading.
 static const NSTimeInterval kCoverTimeout = 2;
 static const NSTimeInterval kCoverFadeDuration = 0.2;
-/// The marker sits just inside the React Native root, so the search for it stops a few levels down.
+/// How deep the marker search goes. The marker sits just inside the React Native root.
 static const NSInteger kMarkerSearchDepth = 10;
 
 @implementation WindowLayoutController {
@@ -16,13 +16,12 @@ static const NSInteger kMarkerSearchDepth = 10;
 
   BOOL _isResizing;
   BOOL _isReportScheduled;
-  /// From the hinge folding or unfolding the device until the window moves to the other display. Nothing is reported
-  /// in between: the fold and the window it belongs with arrive together.
+  /// Set from a fold until the window moves to the other display. Reports wait for it.
   dispatch_block_t _pendingFoldReport;
 
-  /// Black moving display, as iOS shows the display waking; turning, a snapshot of the screen as it was.
+  /// Black while moving display, or a snapshot of the screen while turning.
   UIView *_cover;
-  /// The layout whose views have to be mounted before the cover comes off: the latest reported while it's up.
+  /// The latest layout reported while the cover is up, which has to be mounted before it comes off.
   NSInteger _coveredLayoutId;
   dispatch_block_t _coverFallback;
   BOOL _isUncovering;
@@ -42,7 +41,6 @@ static const NSInteger kMarkerSearchDepth = 10;
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     [center addObserver:self selector:@selector(hingeDidChange:) name:WindowLayoutHingeDidChangeNotification object:nil];
     [center addObserver:self selector:@selector(didMountComponents) name:WindowLayoutDidMountComponentsNotification object:nil];
-    // The font scale React Native renders at comes with the layout, so a change to the text size is reported as one.
     [center addObserver:self selector:@selector(reportLayoutSoon) name:UIContentSizeCategoryDidChangeNotification object:nil];
 #if defined(__IPHONE_27_1) && __IPHONE_OS_VERSION_MAX_ALLOWED >= __IPHONE_27_1
     if (@available(iOS 27.1, *)) {
@@ -74,19 +72,16 @@ static const NSInteger kMarkerSearchDepth = 10;
 {
   CGSize currentSize = _viewController.view.bounds.size;
   BOOL isRotation = CGSizeEqualToSize(size, CGSizeMake(currentSize.height, currentSize.width));
-  // A foldable moving display, where the size it's given passes through values that aren't final.
   BOOL isDisplayMove = WindowLayout.isFoldable && !isRotation && !CGSizeEqualToSize(size, currentSize);
   if (isDisplayMove) {
     [self coverShowing:nil];
   } else if (isRotation && (WindowLayout.isUnfolded || UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad)) {
-    // Turning a tablet or an unfolded foldable changes the layout's structure, not just its size.
     [self coverShowing:[_contentView snapshotViewAfterScreenUpdates:NO]];
   }
 
   _isResizing = YES;
   [self cancelPendingFoldReport];
-  // The safe area and bars only settle as the window turns, after the size; reported as expected, JS lays the new
-  // layout out alongside the turn rather than after it.
+  // The safe area and bars settle only partway through a turn. Reporting the expected layout lets JS render during it.
   if (!isDisplayMove && !CGSizeEqualToSize(size, currentSize)) {
     [self reportExpectedLayoutAtSize:size];
   }
@@ -115,8 +110,7 @@ static const NSInteger kMarkerSearchDepth = 10;
     return;
   }
 
-  // The window moves display straight after the hinge reports the fold. If it doesn't, as when the app is in the
-  // background, the fold is reported on its own.
+  // A backgrounded app's window doesn't move display after a fold.
   [self cancelPendingFoldReport];
   __weak WindowLayoutController *weakSelf = self;
   dispatch_block_t report = dispatch_block_create(0, ^{
@@ -139,7 +133,7 @@ static const NSInteger kMarkerSearchDepth = 10;
   }
 }
 
-/// Several changes land in one pass (the safe area and the bar edge move together), so they're reported together.
+/// Coalesces the changes that land in one pass, such as the safe area and the bar edge.
 - (void)reportLayoutSoon
 {
   if (_isResizing || _pendingFoldReport || _isReportScheduled) {
@@ -172,7 +166,7 @@ static const NSInteger kMarkerSearchDepth = 10;
   }
 }
 
-/// Not passed on through `layoutDidReport`: the view's traits are still those of the layout it's leaving.
+/// Doesn't call `layoutDidReport`, because the view's traits still belong to the layout it's leaving.
 - (void)reportExpectedLayoutAtSize:(CGSize)size
 {
   UIWindow *window = _viewController.view.window;
@@ -188,14 +182,14 @@ static const NSInteger kMarkerSearchDepth = 10;
   if (_cover.superview) {
     _coveredLayoutId = layoutId;
     [self scheduleCoverFallback];
-    // A layout that hasn't changed is already mounted, and no further mount is coming for it.
+    // An unchanged layout is already mounted.
     [self didMountComponents];
   }
 }
 
 #pragma mark - Cover
 
-/// `snapshot` keeps the size it was taken at, centered, so it turns with the window rather than stretching to it.
+/// `snapshot` stays centered at the size it was taken at and turns with the window.
 - (void)coverShowing:(nullable UIView *)snapshot
 {
   UIView *view = _viewController.view;
@@ -220,13 +214,13 @@ static const NSInteger kMarkerSearchDepth = 10;
 
 - (void)didMountComponents
 {
-  // An expected layout can be mounted before the window has finished turning, and before it's known to be right.
+  // An expected layout can mount before the turn finishes and before it's confirmed.
   if (_cover.superview && !_isResizing && _coveredLayoutId != 0 && [self isLayoutMounted:_coveredLayoutId]) {
     [self uncover];
   }
 }
 
-/// Whether the views JS rendered for `layoutId` are mounted, going by the marker view mounted in the same transaction.
+/// Whether the marker view JS renders with `layoutId` is mounted.
 - (BOOL)isLayoutMounted:(NSInteger)layoutId
 {
   UIView *contentView = _contentView;
@@ -277,7 +271,7 @@ static const NSInteger kMarkerSearchDepth = 10;
       }
       completion:^(BOOL finished) {
         WindowLayoutController *strongSelf = weakSelf;
-        // A layout change that began during the fade put the cover back up.
+        // A change that began during the fade put the cover back up.
         if (strongSelf && strongSelf->_isUncovering) {
           strongSelf->_isUncovering = NO;
           [cover removeFromSuperview];

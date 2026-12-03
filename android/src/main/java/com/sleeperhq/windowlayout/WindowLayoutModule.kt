@@ -12,7 +12,7 @@ import com.facebook.react.module.annotations.ReactModule
 import com.facebook.react.uimanager.UIManagerHelper
 import com.facebook.react.uimanager.common.UIManagerType
 
-/** `WindowLayout` to JS: each layout as it's reported, and the one last reported on request. */
+/** Sends each layout reported to JS, and lifts the cover once JS has mounted a new layout. */
 @OptIn(UnstableReactNativeAPI::class)
 @ReactModule(name = WindowLayoutModule.NAME)
 internal class WindowLayoutModule(reactContext: ReactApplicationContext) :
@@ -21,11 +21,9 @@ internal class WindowLayoutModule(reactContext: ReactApplicationContext) :
   private var trackedActivity: Activity? = null
   private var mountListenerUIManager: UIManager? = null
 
-  // Started before JS, the module can report a layout before JS has connected its events; JS reads the latest with
-  // getLayout() as it starts.
+  // Layouts reported before JS connects its events are read with getLayout() when JS starts.
   private val onLayout: (WritableMap) -> Unit = { layout -> if (mEventEmitterCallback != null) emitOnLayoutDidChange(layout) }
 
-  /** Called on the UI thread after each native mount. */
   private val mountListener =
       object : UIManagerListener {
         override fun willDispatchViewUpdates(uiManager: UIManager) = Unit
@@ -75,7 +73,7 @@ internal class WindowLayoutModule(reactContext: ReactApplicationContext) :
     }
   }
 
-  /** Fabric's UI manager only exists once the instance has started, after this module may have been created. */
+  /** Fabric's UI manager exists only once the instance has started, which can be after this module is created. */
   private fun listenForMounts() {
     if (mountListenerUIManager != null) return
     val uiManager = UIManagerHelper.getUIManager(reactApplicationContext, UIManagerType.FABRIC) ?: return

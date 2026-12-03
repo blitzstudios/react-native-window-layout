@@ -1,13 +1,20 @@
+import { Marker } from './Marker';
+import { SafeAreaProvider } from './SafeAreaProvider';
+import type { WindowLayout as Layout } from './window_layout';
+
 export {
-  getAppliedLayoutId,
   getWindowLayout,
   subscribeToWindowLayout,
   type HingeStatus,
   type VerticalBarEdge,
   type WindowInsets,
-  type WindowLayout,
   type WindowSize,
 } from './window_layout';
 export { useWindowLayout, useWindowLayoutSelector } from './hooks';
-export { WindowLayoutMarker } from './WindowLayoutMarker';
-export { WindowLayoutSafeArea, WindowLayoutSafeAreaProvider } from './WindowLayoutSafeArea';
+
+export type WindowLayout = Layout;
+
+export const WindowLayout = {
+  SafeAreaProvider,
+  Marker,
+};

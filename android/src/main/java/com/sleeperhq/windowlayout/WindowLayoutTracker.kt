@@ -12,9 +12,8 @@ import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowLayoutInfo
 
 /**
- * Decides when `activity`'s window layout is reported: once a change to it has settled, with the changes that land
- * together (a fold resizes the window, moves its insets and changes the configuration) reported together. Each is
- * followed by a layout of the window's decor view, so a report waits for the end of the frame that lays it out.
+ * Reports `activity`'s window layout once each change settles, after the frame that lays out the decor view. Changes
+ * that land together, like a fold's new size, insets and configuration, make one report.
  */
 internal class WindowLayoutTracker(private val activity: Activity) {
   private val decorView: View = activity.window.decorView
@@ -57,13 +56,11 @@ internal class WindowLayoutTracker(private val activity: Activity) {
     cover.remove()
   }
 
-  /** After each native mount: the cover comes off once the layout it waits for is mounted. */
   fun didMountViews() = cover.uncoverIfMounted()
 
   /**
-   * Arrives before the window lays out at its new size, so the window still shows the layout it's leaving. A foldable
-   * moving display changes its smallest width; turning a tablet or an unfolded foldable changes the layout's
-   * structure, as a phone's doesn't.
+   * Covers a foldable moving display, which changes the smallest width, and a tablet or unfolded foldable turning. Runs
+   * before the window lays out at its new size.
    */
   private fun coverIfLayoutChanges(newConfig: Configuration) {
     val previous = configuration

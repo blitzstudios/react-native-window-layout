@@ -2,54 +2,44 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// Posted as the hinge's status changes. `didFold` in the user info is whether it folded or unfolded the device, which
-/// moves the window to the other display.
+/// Posted as the hinge's status changes. The user info's `didFold` is whether the device folded or unfolded.
 extern NSNotificationName const WindowLayoutHingeDidChangeNotification;
 
-/// Posted with each new layout `reportLayoutOfWindow:` reports, with the layout as `currentLayout` has it for user info.
+/// Posted with each new layout reported, with `currentLayout` as the user info.
 extern NSNotificationName const WindowLayoutDidChangeNotification;
 
-/// Posted on the main queue each time React Native has mounted a transaction of views.
+/// Posted on the main queue each time React Native mounts a transaction of views.
 extern NSNotificationName const WindowLayoutDidMountComponentsNotification;
 
-/// The test id JS gives the marker view it mounts with each layout, followed by the layout's id.
+/// The start of the test id JS gives each layout's marker view, which ends with the layout's id.
 extern NSString *const WindowLayoutMarkerTestIDPrefix;
 
-/// The layout of the app's window as one snapshot: its size, its safe area, where the system puts its vertical bar and,
-/// on a foldable, the hinge. JS hears of each through `WindowLayoutModule`; `WindowLayoutController` decides when.
+/// The app window's size, safe area, vertical bar edge and hinge, reported to JS together.
 @interface WindowLayout : NSObject
 
-/// Whether the device has a hinge.
 @property (class, nonatomic, readonly) BOOL isFoldable;
 
-/// Whether a foldable is open far enough to use its inner display. Always NO on devices without a hinge.
+/// Whether the inner display is in use. Always NO without a hinge.
 @property (class, nonatomic, readonly) BOOL isUnfolded;
 
-/// `none` on devices without a hinge, then `closed`, `partiallyOpen`, `fullyOpen` or `unknown`.
+/// `none` without a hinge, otherwise `closed`, `partiallyOpen`, `fullyOpen` or `unknown`.
 @property (class, nonatomic, readonly) NSString *hingeStatus;
 
-/// The layout last reported, with its `layoutId` and the current `hingeStatus`, or nil until the window has first laid
+/// The layout last reported, with its `layoutId` and the current `hingeStatus`, or nil before the window first lays
 /// out. Safe to read from any thread.
 @property (class, nonatomic, readonly, nullable) NSDictionary *currentLayout;
 
-/// Starts tracking the hinge of the display hosting `window`, refreshing the window's supported orientations as the
-/// device folds and unfolds. A no-op on devices without a hinge and on SDKs before iOS 27.1.
+/// Tracks the hinge of the display hosting `window` and updates the window's supported orientations as the device
+/// folds and unfolds. Does nothing without a hinge or before iOS 27.1.
 + (void)observeHingeInWindow:(UIWindow *)window;
 
-/// Reads `window`'s layout and, if it differs from the last, reports it to JS. Returns the layout's id; once JS has
-/// rendered it, a view with the test id `WindowLayoutMarkerTestIDPrefix` plus the id is mounted.
+/// Reports `window`'s layout if it differs from the last one and returns its id.
 + (NSInteger)reportLayoutOfWindow:(UIWindow *)window;
 
-/// Reports the layout `window` is expected to land in at `size`, as it starts resizing to it: the layout last seen at
-/// that size, or failing that the size with the window's current safe area and bars. `reportLayoutOfWindow:` corrects
-/// it once the window has landed, if it has to. Returns the layout's id.
+/// Reports the layout `window` will likely have at `size` and returns its id. That's the layout last seen at `size`, or
+/// the window's current safe area and bars at that size.
 + (NSInteger)reportExpectedLayoutOfWindow:(UIWindow *)window atSize:(CGSize)size;
 
-/// The last layout reported, as React Native's Dimensions hold it (`window` and `screen`, each with its width, height,
-/// scale and font scale), or nil until one is. See `WindowLayoutDeviceInfo`.
-@property (class, nonatomic, readonly, nullable) NSDictionary *reactNativeDimensions;
-
-/// Called by `WindowLayoutModule` as React Native mounts views; posts `WindowLayoutDidMountComponentsNotification`.
 + (void)reactDidMountComponents;
 
 @end

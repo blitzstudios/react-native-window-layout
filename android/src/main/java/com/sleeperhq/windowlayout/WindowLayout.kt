@@ -12,9 +12,8 @@ import com.facebook.react.bridge.WritableMap
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
- * The layout of the app's window as one snapshot, the Android side of the iOS `WindowLayout`: its size, its safe area,
- * the screen and the scale and font scale it renders at and, on a foldable, the fold. Sizes are in density-independent
- * pixels, as React Native lays out in. `WindowLayoutTracker` decides when one is read.
+ * The app window's size, safe area, screen, scale, font scale and fold, read together. Sizes are in density-independent
+ * pixels.
  */
 internal object WindowLayout {
   data class Size(val width: Double, val height: Double)
@@ -42,26 +41,13 @@ internal object WindowLayout {
     listeners.remove(listener)
   }
 
-  /** The hinge status of the layout last reported, or null until one is. */
   fun currentHingeStatus(): String? = synchronized(lock) { reported?.hingeStatus }
 
-  /** The layout last reported, as JS reads it, or null until one is. */
+  /** The layout last reported, or null before the first. */
   fun currentLayout(): WritableMap? =
       synchronized(lock) { reported?.let { toMap(it, reportedId) } }
 
-  /**
-   * The last layout reported as React Native's Dimensions hold it, or null until one is. See
-   * `WindowLayoutDeviceInfoModule`.
-   */
-  fun reactNativeDimensions(): Map<String, Any>? = synchronized(lock) { reported?.let { dimensionsOf(it) } }
-
-  fun dimensionsOf(layout: Layout): Map<String, Any> {
-    fun metrics(size: Size) =
-        mapOf("width" to size.width, "height" to size.height, "scale" to layout.scale, "fontScale" to layout.fontScale)
-    return mapOf("window" to metrics(layout.window), "screen" to metrics(layout.screen))
-  }
-
-  /** Reports `layout` if it differs from the last; returns its id. */
+  /** Reports `layout` if it differs from the last one and returns its id. */
   fun report(layout: Layout): Int {
     val id: Int
     synchronized(lock) {
@@ -86,7 +72,7 @@ internal object WindowLayout {
             ?: Insets.NONE
     val isFoldable =
         foldingFeature != null || activity.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
-    // Unfolded, the fold runs through the window; folded, the app is on a display without one.
+    // A folded device shows the app on a display without a fold.
     val hingeStatus =
         when {
           !isFoldable -> "none"
