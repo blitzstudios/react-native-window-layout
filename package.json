@@ -1,6 +1,6 @@
 {
   "name": "@sleeperhq/react-native-window-layout",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "One snapshot of the window's layout (size, safe area, orientation, display, hinge, bar edge) from native, applied in one render, with layout changes hidden until the new layout is mounted.",
   "license": "MIT",
   "repository": {
