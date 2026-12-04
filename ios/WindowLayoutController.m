@@ -4,7 +4,7 @@
 
 /// How long a fold waits for the window to move display before it's reported alone.
 static const NSTimeInterval kFoldReportTimeout = 0.5;
-/// How long the cover waits for JS to mount the new layout, as when JS is reloading.
+/// How long the cover waits for JS to mount the new layout. JS can take that long while it reloads.
 static const NSTimeInterval kCoverTimeout = 2;
 static const NSTimeInterval kCoverFadeDuration = 0.2;
 /// How deep the marker search goes. The marker sits just inside the React Native root.
@@ -21,7 +21,7 @@ static const NSInteger kMarkerSearchDepth = 10;
 
   /// Black while moving display, or a snapshot of the screen while turning.
   UIView *_cover;
-  /// The latest layout reported while the cover is up, which has to be mounted before it comes off.
+  /// The latest layout reported while the cover is up. It has to be mounted before the cover comes off.
   NSInteger _coveredLayoutId;
   dispatch_block_t _coverFallback;
   BOOL _isUncovering;
@@ -166,7 +166,7 @@ static const NSInteger kMarkerSearchDepth = 10;
   }
 }
 
-/// Doesn't call `layoutDidReport`, because the view's traits still belong to the layout it's leaving.
+/// Doesn't call `layoutDidReport`. The view's traits still belong to the layout it's leaving.
 - (void)reportExpectedLayoutAtSize:(CGSize)size
 {
   UIWindow *window = _viewController.view.window;

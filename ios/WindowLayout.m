@@ -118,7 +118,7 @@ static NSInteger reportedLayoutId = 0;
   return nil;
 }
 
-/// Holds whether the device is unfolded rather than its hinge status, which doesn't change the layout.
+/// Holds whether the device is unfolded, not its hinge status. The hinge status doesn't change the layout.
 + (NSDictionary *)layoutWithSize:(CGSize)size insets:(UIEdgeInsets)insets verticalBarEdge:(nullable NSString *)verticalBarEdge
 {
   return @{
@@ -134,9 +134,9 @@ static CGSize sizeFromDictionary(NSDictionary *size)
   return CGSizeMake([size[@"width"] doubleValue], [size[@"height"] doubleValue]);
 }
 
-/// Adds the screen, scale, font scale and whether the device folds, which the hinge's first update can change after
-/// launch. For a turn it transposes the screen of the layout being turned from, because the screen's bounds may or may
-/// not have turned yet when the turn starts.
+/// Adds the screen, scale, font scale and whether the device folds. The hinge's first update can change whether it folds
+/// after launch. For a turn it transposes the screen of the layout being turned from. The screen's bounds may or may not
+/// have turned yet when the turn starts.
 + (NSDictionary *)layout:(NSDictionary *)layout withDisplayMetricsOfWindow:(UIWindow *)window atSize:(CGSize)size
 {
   UIScreen *screen = window.windowScene.screen ?: UIScreen.mainScreen;
@@ -166,7 +166,7 @@ static CGSize sizeFromDictionary(NSDictionary *size)
 static NSString *const kObservedLayoutsDefaultsKey = @"RNWindowLayoutObservedLayouts";
 static NSMutableDictionary<NSString *, NSDictionary *> *observedLayouts = nil;
 
-/// The layout last seen at each window size, which a rotation to that size lands in. Kept across launches.
+/// The layout last seen at each window size. A rotation to that size lands in it. Kept across launches.
 + (NSMutableDictionary<NSString *, NSDictionary *> *)observedLayouts
 {
   if (!observedLayouts) {

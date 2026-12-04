@@ -22,7 +22,7 @@ internal class WindowLayoutCover(private val activity: Activity) {
   private val handler = Handler(Looper.getMainLooper())
   private var cover: FrameLayout? = null
   private var snapshot: Bitmap? = null
-  /** The latest layout reported while the cover is up, which has to be mounted before it comes off. */
+  /** The latest layout reported while the cover is up. It has to be mounted before the cover comes off. */
   private var coveredLayoutId = 0
   private var isUncovering = false
   private val fallback = Runnable { uncover() }
@@ -144,7 +144,7 @@ internal class WindowLayoutCover(private val activity: Activity) {
   }
 
   companion object {
-    /** How long the cover waits for JS to mount the new layout, as when JS is reloading. */
+    /** How long the cover waits for JS to mount the new layout. JS can take that long while it reloads. */
     private const val TIMEOUT_MS = 2000L
     private const val FADE_DURATION_MS = 200L
     /** How deep the marker search goes. The marker is mounted near the root. */

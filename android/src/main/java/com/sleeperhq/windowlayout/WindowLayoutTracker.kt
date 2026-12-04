@@ -59,8 +59,8 @@ internal class WindowLayoutTracker(private val activity: Activity) {
   fun didMountViews() = cover.uncoverIfMounted()
 
   /**
-   * Covers a foldable moving display, which changes the smallest width, and a tablet or unfolded foldable turning. Runs
-   * before the window lays out at its new size.
+   * Covers a foldable moving display and a tablet or unfolded foldable turning. A display move changes the smallest
+   * width. Runs before the window lays out at its new size.
    */
   private fun coverIfLayoutChanges(newConfig: Configuration) {
     val previous = configuration

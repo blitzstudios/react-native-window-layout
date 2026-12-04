@@ -32,7 +32,7 @@ type ScaledSize = WindowSize & { scale: number; fontScale: number };
 
 const DIMENSIONS_EVENT = 'didUpdateDimensions';
 
-/** Used until native reports a layout, and without the native module. Id 0 is never waited on. */
+/** The layout until native reports one. Without the native module it's the only one. Id 0 is never waited on. */
 function launchLayout(): WindowLayout {
   const window = Dimensions.get('window');
   const screen = Dimensions.get('screen');
@@ -121,8 +121,8 @@ function warnOnce(key: string, message: string) {
 }
 
 /**
- * Sends React Native's own dimensions event, which `Dimensions` and some libraries listen for, with the layout's
- * window and screen.
+ * Sends React Native's own dimensions event with the layout's window and screen. `Dimensions` and some libraries listen
+ * for it.
  */
 function sendDimensions(layout: WindowLayout) {
   const window = { ...layout.window, scale: layout.scale, fontScale: layout.fontScale };
@@ -141,7 +141,7 @@ function sendDimensions(layout: WindowLayout) {
 }
 
 /**
- * Drops the dimensions events React Native sends from its own measurements, which arrive on their own schedule.
+ * Drops the dimensions events React Native sends from its own measurements. They arrive on their own schedule.
  * Native events reach JS as calls to the device event emitter's `emit`.
  */
 function dropReactNativeDimensions() {

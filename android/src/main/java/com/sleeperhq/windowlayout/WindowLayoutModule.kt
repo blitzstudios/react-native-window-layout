@@ -12,7 +12,7 @@ import com.facebook.react.module.annotations.ReactModule
 import com.facebook.react.uimanager.UIManagerHelper
 import com.facebook.react.uimanager.common.UIManagerType
 
-/** Sends each layout reported to JS, and lifts the cover once JS has mounted a new layout. */
+/** Sends each layout reported to JS. Lifts the cover once JS has mounted a new layout. */
 @OptIn(UnstableReactNativeAPI::class)
 @ReactModule(name = WindowLayoutModule.NAME)
 internal class WindowLayoutModule(reactContext: ReactApplicationContext) :
@@ -73,7 +73,7 @@ internal class WindowLayoutModule(reactContext: ReactApplicationContext) :
     }
   }
 
-  /** Fabric's UI manager exists only once the instance has started, which can be after this module is created. */
+  /** Fabric's UI manager exists only once the instance has started. That can be after this module is created. */
   private fun listenForMounts() {
     if (mountListenerUIManager != null) return
     val uiManager = UIManagerHelper.getUIManager(reactApplicationContext, UIManagerType.FABRIC) ?: return

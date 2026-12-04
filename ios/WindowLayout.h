@@ -11,7 +11,7 @@ extern NSNotificationName const WindowLayoutDidChangeNotification;
 /// Posted on the main queue each time React Native mounts a transaction of views.
 extern NSNotificationName const WindowLayoutDidMountComponentsNotification;
 
-/// The start of the test id JS gives each layout's marker view, which ends with the layout's id.
+/// The start of the test id JS gives each layout's marker view. The test id ends with the layout's id.
 extern NSString *const WindowLayoutMarkerTestIDPrefix;
 
 /// The app window's size, safe area, vertical bar edge and hinge, reported to JS together.

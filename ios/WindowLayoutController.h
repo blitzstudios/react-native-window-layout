@@ -2,8 +2,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// Reports the window's layout to JS once each change finishes, and covers the window while it moves display or a
-/// tablet or unfolded foldable turns, until JS has mounted views for the new layout.
+/// Reports the window's layout to JS once each change finishes. Covers the window while it moves display or a tablet or
+/// unfolded foldable turns, until JS has mounted views for the new layout.
 ///
 /// The window's root view controller owns it and forwards `viewWillTransitionToSize:withTransitionCoordinator:` and
 /// `viewSafeAreaInsetsDidChange`.
