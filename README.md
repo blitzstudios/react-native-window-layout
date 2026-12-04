@@ -1,23 +1,24 @@
 # @sleeperhq/react-native-window-layout
 
-Reads the window's size, safe area, vertical bar edge and hinge natively at one moment, once a change has finished,
-and applies them to JS in one render.
+Reads the window's size, safe area, vertical bar edge and hinge natively at one moment, once a change has finished.
+JS applies them in one render.
 
-React Native reports each of these separately. `Dimensions` updates as the window resizes, the safe area arrives a
-pass later, and nothing reports the hinge or bar edge. On a foldable a fold renders the new window with the old safe
-area, then the old fold with the new window. With this package JS lays out once per change.
+React Native reports each of these separately. `Dimensions` updates as the window resizes. The safe area arrives a
+pass later. Nothing reports the hinge or bar edge. On a foldable, one fold first renders the new window with the old
+safe area. The safe area catches up a render later. With this package JS lays out once per change.
 
 ## How it reports
 
-- iOS reports a rotation as it starts, using the layout last seen at the size the window is turning to, and corrects
-  it when the turn finishes if needed. A foldable moving display is reported once the window lands.
-- Android reports each change once the window has laid out, from its window metrics and Jetpack WindowManager's fold.
+- iOS reports a rotation as it starts. It uses the layout last seen at the size the window is turning to. When the
+  turn finishes it corrects that layout if needed. A foldable moving display is reported once the window lands.
+- Android reports each change once the window has laid out. It reads the window metrics and Jetpack WindowManager's
+  fold.
 - A foldable moving display is covered in black until JS has mounted the new layout. A tablet or unfolded foldable
   turning is covered by a snapshot that crossfades into the new layout. Phones aren't covered.
 - The package is the only source of React Native's `Dimensions` and the root safe area. It drops the
   `didUpdateDimensions` events React Native sends from its own measurements and sends the event from each layout
   instead. `Dimensions` and libraries that listen for the event update in the same pass as the layout. This depends on
-  how React Native wires `Dimensions` to that event, and the package warns in development if the wiring changes.
+  how React Native wires `Dimensions` to that event. The package warns in development if the wiring changes.
 
 ## Install
 
@@ -87,7 +88,7 @@ import { WindowLayout } from '@sleeperhq/react-native-window-layout';
 </WindowLayout.SafeAreaProvider>;
 ```
 
-`WindowLayout.SafeAreaProvider` provides `react-native-safe-area-context`'s insets and frame from the layout, and
+`WindowLayout.SafeAreaProvider` provides `react-native-safe-area-context`'s insets and frame from the layout.
 `useSafeAreaInsets()` changes in the same render as the window. Without the native module it's
 `react-native-safe-area-context`'s own `SafeAreaProvider`.
 
@@ -103,9 +104,9 @@ getWindowLayout(); // outside React
 subscribeToWindowLayout(() => {});
 ```
 
-There's always a layout. Until native reports one, and in tests without the native module, it's the launch layout,
-built from React Native's launch window and safe area, with id 0.
+There's always a layout. Before native reports one, it's the launch layout, with id 0. The launch layout comes from
+React Native's launch window and safe area. Tests without the native module only ever see that one.
 
 ## Releasing
 
-Bump the version and run `npx gitpkg publish`, which pushes the tag `react-native-window-layout-v<version>-gitpkg`.
+Bump the version and run `npx gitpkg publish`. It pushes the tag `react-native-window-layout-v<version>-gitpkg`.
